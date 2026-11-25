@@ -1,7 +1,7 @@
 {
-  "latestVersionCode": 4,
-  "latestVersionName": "1.3.0",
+  "latestVersionCode": 5,
+  "latestVersionName": "1.4.0",
   "minVersionCode": 1,
   "releaseUrl": "https://github.com/Tuyss7-ui/TypeFlow/releases/latest",
-  "message": "TypeFlow 1.3.0 menambahkan estimasi durasi draft dan peningkatan kompatibilitas Android."
+  "message": "TypeFlow 1.4.0 memperkuat pemeriksaan pembaruan melalui HTTPS dan validasi alamat pembaruan."
 }
