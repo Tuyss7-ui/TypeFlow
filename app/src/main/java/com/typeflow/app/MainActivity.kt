@@ -77,6 +77,7 @@ class MainActivity : Activity() {
                 if (payload.length > 16_384) return@Thread
 
                 val remote = JSONObject(payload)
+                val latestCode = remote.optInt("latestVersionCode", 1).coerceAtLeast(1)
                 val minimumVersion = remote.optInt("minVersionCode", 1).coerceAtLeast(1)
                 val latestName = remote.optString("latestVersionName", "versi terbaru")
                 val releaseUri = Uri.parse(remote.optString(
@@ -91,10 +92,14 @@ class MainActivity : Activity() {
 
                 @Suppress("DEPRECATION")
                 val installedVersion = packageManager.getPackageInfo(packageName, 0).versionCode
-                if (installedVersion < minimumVersion) {
+                if (installedVersion < minimumVersion || installedVersion < latestCode) {
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
-                            showMandatoryUpdate(latestName, releaseUri.toString(), message)
+                            if (installedVersion < minimumVersion) {
+                                showMandatoryUpdate(latestName, releaseUri.toString(), message)
+                            } else {
+                                showAvailableUpdate(latestName, releaseUri.toString(), message)
+                            }
                         }
                     }
                 }
@@ -104,6 +109,23 @@ class MainActivity : Activity() {
                 connection?.disconnect()
             }
         }.start()
+    }
+
+    private fun showAvailableUpdate(version: String, releaseUrl: String, message: String) {
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle("TypeFlow $version tersedia")
+            .setMessage("$message\n\nVersi baru sudah tersedia. Perbarui untuk mendapatkan perbaikan keamanan dan fitur terbaru.")
+            .setCancelable(true)
+            .setPositiveButton("Lihat pembaruan") { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl)))
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Tidak dapat membuka halaman pembaruan.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("Nanti", null)
+            .show()
     }
 
     private fun showMandatoryUpdate(version: String, releaseUrl: String, message: String) {
