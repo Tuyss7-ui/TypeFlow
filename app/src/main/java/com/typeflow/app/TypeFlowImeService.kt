@@ -1,22 +1,26 @@
 package com.typeflow.app
 
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.view.Gravity
 
 class TypeFlowImeService : InputMethodService() {
     private val handler = Handler(Looper.getMainLooper())
+    private val blue = Color.rgb(37, 99, 235)
+    private val pale = Color.rgb(239, 246, 255)
+    private val ink = Color.rgb(23, 32, 51)
+    private val muted = Color.rgb(100, 116, 139)
     private var characters: List<String> = emptyList()
     private var index = 0
     private var delayMs = 50
@@ -27,33 +31,16 @@ class TypeFlowImeService : InputMethodService() {
     private val ticker = object : Runnable {
         override fun run() {
             val state = TypeFlowState.snapshot()
-            if (!state.running || state.paused) {
-                refreshStatus()
-                return
-            }
-            if (isSensitiveField(currentInputEditorInfo)) {
-                stopTyping("Diblokir: kolom password/sensitif")
-                return
-            }
+            if (!state.running || state.paused) { refreshStatus(); return }
+            if (isSensitiveField(currentInputEditorInfo)) { stopTyping("Diblokir: kolom password/sensitif"); return }
             val connection = currentInputConnection
-            if (connection == null) {
-                stopTyping("Kolom input tidak tersedia")
-                return
-            }
-            if (index >= characters.size) {
-                stopTyping("Selesai")
-                return
-            }
-            val accepted = connection.commitText(characters[index], 1)
-            if (!accepted) {
-                stopTyping("Input ditolak oleh aplikasi tujuan")
-                return
-            }
+            if (connection == null) { stopTyping("Kolom input tidak tersedia"); return }
+            if (index >= characters.size) { stopTyping("Selesai"); return }
+            if (!connection.commitText(characters[index], 1)) { stopTyping("Input ditolak oleh aplikasi tujuan"); return }
             index++
             TypeFlowState.advance()
             refreshStatus()
-            if (index >= characters.size) stopTyping("Selesai")
-            else handler.postDelayed(this, delayMs.toLong())
+            if (index >= characters.size) stopTyping("Selesai") else handler.postDelayed(this, delayMs.toLong())
         }
     }
 
@@ -61,103 +48,69 @@ class TypeFlowImeService : InputMethodService() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = rounded(Color.rgb(15, 17, 32), 20)
+            background = shape(Color.WHITE, 18, Color.rgb(226, 232, 240))
         }
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val mark = TextView(this).apply {
-            text = "TF"
-            textSize = 15f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            background = rounded(Color.rgb(153, 126, 255), 12)
+            text = "TF"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER; setTextColor(Color.WHITE); background = shape(blue, 12, blue)
         }
         top.addView(mark, LinearLayout.LayoutParams(dp(42), dp(42)))
-        val titleBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), 0, 0, 0)
-        }
-        titleBox.addView(textLabel("TYPEFLOW", 16f, Color.WHITE, true))
-        titleBox.addView(textLabel("TEXT INPUT PANEL", 9f, Color.rgb(160, 166, 192), true))
-        top.addView(titleBox, LinearLayout.LayoutParams(0, -2, 1f))
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0) }
+        brand.addView(text("TypeFlow", 16f, ink, true))
+        brand.addView(text("TEXT INPUT PANEL", 9f, muted, true))
+        top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         panel.addView(top)
-
-        statusView = textLabel("Siap", 13f, Color.rgb(220, 222, 242), true)
-        panel.addView(statusView, spaced(top = 12))
-        progressView = textLabel("0 / 0 karakter", 11f, Color.rgb(160, 166, 192))
-        panel.addView(progressView, spaced(top = 2))
+        statusView = text("Siap", 13f, blue, true)
+        panel.addView(statusView, spaced(12))
+        progressView = text("0 / 0 karakter", 11f, muted)
+        panel.addView(progressView, spaced(2))
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progress = 0
-            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(91, 218, 220))
+            max = 100; progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(blue)
         }
-        panel.addView(progressBar, spaced(top = 6))
-        panel.addView(makeButton("Mulai", true) { startTyping() }, spaced(top = 10))
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        controls.addView(makeButton("Jeda / Lanjut", false) { togglePause() },
+        panel.addView(progressBar, spaced(6))
+        panel.addView(button("Mulai", true) { startTyping() }, spaced(10))
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        controls.addView(button("Jeda / Lanjut", false) { togglePause() },
             LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = dp(5) })
-        controls.addView(makeButton("Stop", false) { stopTyping("Dihentikan pengguna") },
+        controls.addView(button("Stop", false) { stopTyping("Dihentikan pengguna") },
             LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(5) })
-        panel.addView(controls, spaced(top = 7))
-        panel.addView(makeButton("Tutup keyboard", false) {
-            stopTyping("Dihentikan")
-            requestHideSelf(0)
-        }, spaced(top = 7))
+        panel.addView(controls, spaced(7))
+        panel.addView(button("Tutup keyboard", false) {
+            stopTyping("Dihentikan"); requestHideSelf(0)
+        }, spaced(7))
         refreshStatus()
         return panel
     }
 
-    private fun textLabel(value: String, size: Float, color: Int, bold: Boolean = false) =
-        TextView(this).apply {
-            text = value
-            textSize = size
-            setTextColor(color)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(2), 0, dp(2))
-        }
-
-    private fun makeButton(value: String, primary: Boolean, action: () -> Unit) =
-        Button(this).apply {
-            text = value
-            textSize = 12f
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            minHeight = dp(46)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(
-                if (primary) Color.rgb(133, 108, 245) else Color.rgb(39, 43, 68)
-            )
-            setOnClickListener { action() }
-        }
-
-    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius).toFloat()
+    private fun text(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
+        text = value; textSize = size; setTextColor(color)
+        if (bold) typeface = Typeface.DEFAULT_BOLD
+        setPadding(0, dp(2), 0, dp(2))
     }
 
-    private fun spaced(top: Int = 0) = LinearLayout.LayoutParams(-1, -2).apply {
-        if (top > 0) topMargin = dp(top)
+    private fun button(value: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
+        text = value; textSize = 12f; isAllCaps = false
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(if (primary) Color.WHITE else blue)
+        minHeight = dp(46)
+        backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) blue else pale)
+        setOnClickListener { action() }
     }
+
+    private fun shape(fill: Int, radius: Int, stroke: Int) = GradientDrawable().apply {
+        setColor(fill); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), stroke)
+    }
+
+    private fun spaced(top: Int) = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) }
 
     private fun startTyping() {
         handler.removeCallbacks(ticker)
         val draft = TypeFlowState.snapshot()
-        if (draft.text.isEmpty()) {
-            stopTyping("Belum ada teks. Isi di aplikasi TypeFlow.")
-            return
-        }
-        if (isSensitiveField(currentInputEditorInfo)) {
-            stopTyping("Diblokir: TypeFlow tidak berjalan di kolom password/sensitif")
-            return
-        }
-        if (currentInputConnection == null) {
-            stopTyping("Pilih kolom teks terlebih dahulu")
-            return
-        }
+        if (draft.text.isEmpty()) { stopTyping("Belum ada teks. Isi di aplikasi TypeFlow."); return }
+        if (isSensitiveField(currentInputEditorInfo)) { stopTyping("Diblokir: kolom password/sensitif"); return }
+        if (currentInputConnection == null) { stopTyping("Pilih kolom teks terlebih dahulu"); return }
         characters = splitCodePoints(draft.text)
         index = 0
         delayMs = draft.delayMs.coerceIn(0, 1000)
@@ -168,15 +121,13 @@ class TypeFlowImeService : InputMethodService() {
 
     private fun isSensitiveField(info: EditorInfo?): Boolean {
         val inputType = info?.inputType ?: return false
-        val inputClass = inputType and InputType.TYPE_MASK_CLASS
+        val cls = inputType and InputType.TYPE_MASK_CLASS
         val variation = inputType and InputType.TYPE_MASK_VARIATION
-        return when (inputClass) {
-            InputType.TYPE_CLASS_TEXT ->
-                variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+        return when (cls) {
+            InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
                 variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
                 variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
-            InputType.TYPE_CLASS_NUMBER ->
-                variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
             else -> false
         }
     }
@@ -185,29 +136,24 @@ class TypeFlowImeService : InputMethodService() {
         val state = TypeFlowState.snapshot()
         if (!state.running && !state.paused) return
         if (state.paused) {
-            TypeFlowState.setPaused(false)
-            handler.removeCallbacks(ticker)
-            handler.post(ticker)
+            TypeFlowState.setPaused(false); handler.removeCallbacks(ticker); handler.post(ticker)
         } else {
-            TypeFlowState.setPaused(true)
-            handler.removeCallbacks(ticker)
+            TypeFlowState.setPaused(true); handler.removeCallbacks(ticker)
         }
         refreshStatus()
     }
 
     private fun stopTyping(message: String) {
-        handler.removeCallbacks(ticker)
-        TypeFlowState.stop(message)
-        refreshStatus()
+        handler.removeCallbacks(ticker); TypeFlowState.stop(message); refreshStatus()
     }
 
     private fun splitCodePoints(value: String): List<String> {
         val result = ArrayList<String>()
         var offset = 0
         while (offset < value.length) {
-            val codePoint = value.codePointAt(offset)
-            result.add(String(Character.toChars(codePoint)))
-            offset += Character.charCount(codePoint)
+            val cp = value.codePointAt(offset)
+            result.add(String(Character.toChars(cp)))
+            offset += Character.charCount(cp)
         }
         return result
     }
@@ -216,9 +162,8 @@ class TypeFlowImeService : InputMethodService() {
         if (!::statusView.isInitialized) return
         val state = TypeFlowState.snapshot()
         statusView.text = state.status
-        progressView.text = "${state.progress} / ${state.total} karakter"
-        progressBar.progress = if (state.total == 0) 0
-            else (state.progress * 100 / state.total).coerceIn(0, 100)
+        progressView.text = state.progress.toString() + " / " + state.total + " karakter"
+        progressBar.progress = if (state.total == 0) 0 else (state.progress * 100 / state.total).coerceIn(0, 100)
     }
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
