@@ -60,6 +60,7 @@ class MainActivity : Activity() {
 
         page.addView(sectionTitle("Teks yang akan dimasukkan"))
         editor = EditText(this).apply {
+            isSaveEnabled = false
             setTextColor(white)
             setHintTextColor(Color.rgb(125, 124, 145))
             hint = "Tulis atau tempel teks di sini..."
