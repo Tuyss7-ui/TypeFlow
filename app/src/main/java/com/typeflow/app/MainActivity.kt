@@ -27,13 +27,13 @@ import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
-    private val bg = Color.rgb(247, 249, 248)
+    private val bg = Color.rgb(247, 250, 255)
     private val surface = Color.rgb(255, 255, 255)
-    private val surfaceAlt = Color.rgb(244, 247, 246)
-    private val purple = Color.rgb(24, 137, 96)
-    private val cyan = Color.rgb(24, 137, 96)
-    private val white = Color.rgb(32, 43, 39)
-    private val muted = Color.rgb(112, 127, 120)
+    private val surfaceAlt = Color.rgb(239, 245, 255)
+    private val purple = Color.rgb(42, 112, 218)
+    private val cyan = Color.rgb(42, 112, 218)
+    private val white = Color.rgb(29, 45, 70)
+    private val muted = Color.rgb(105, 123, 148)
 
     private lateinit var editor: EditText
     private lateinit var delayLabel: TextView
@@ -344,7 +344,7 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER
         setTextColor(color)
         setPadding(dp(10), dp(6), dp(10), dp(6))
-        background = rounded(Color.rgb(231, 244, 238), 30)
+        background = rounded(Color.rgb(230, 240, 255), 30)
     }
 
     private fun primaryButton(value: String, action: () -> Unit) = Button(this).apply {
