@@ -1,6 +1,7 @@
 package com.typeflow.app
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -8,6 +9,12 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.provider.Settings
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -45,6 +52,52 @@ class MainActivity : Activity() {
         editor.setText(state.text)
         delayBar.progress = state.delayMs
         updateLabels()
+        checkMandatoryUpdate()
+    }
+
+    private fun checkMandatoryUpdate() {
+        Thread {
+            try {
+                val connection = (URL("https://raw.githubusercontent.com/Tuyss7-ui/TypeFlow/main/version.json").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                    setRequestProperty("Accept", "application/json")
+                }
+                val payload = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val remote = JSONObject(payload)
+                val minimumVersion = remote.optInt("minVersionCode", 1)
+                val latestName = remote.optString("latestVersionName", "versi terbaru")
+                val releaseUrl = remote.optString("releaseUrl", "https://github.com/Tuyss7-ui/TypeFlow/releases/latest")
+                val message = remote.optString("message", "Pembaruan wajib tersedia untuk TypeFlow.")
+                @Suppress("DEPRECATION")
+                val installedVersion = packageManager.getPackageInfo(packageName, 0).versionCode
+                if (installedVersion < minimumVersion) {
+                    runOnUiThread { showMandatoryUpdate(latestName, releaseUrl, message) }
+                }
+            } catch (_: Exception) {
+                // Offline or update service unavailable: keep the editor usable.
+            }
+        }.start()
+    }
+
+    private fun showMandatoryUpdate(version: String, releaseUrl: String, message: String) {
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle("Pembaruan TypeFlow diperlukan")
+            .setMessage("Versi terbaru: $version\\n\\n$message\\n\\nPerbarui aplikasi untuk melanjutkan.")
+            .setCancelable(false)
+            .setPositiveButton("Perbarui sekarang") { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl)))
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Tidak dapat membuka halaman pembaruan.", Toast.LENGTH_LONG).show()
+                    showMandatoryUpdate(version, releaseUrl, message)
+                }
+            }
+            .setNegativeButton("Keluar") { _, _ -> finish() }
+            .show()
     }
 
     private fun buildScreen() {
