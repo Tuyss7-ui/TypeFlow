@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private lateinit var countLabel: TextView
     private lateinit var statusLabel: TextView
     private lateinit var progressLabel: TextView
+    private lateinit var estimateLabel: TextView
     private lateinit var delayBar: SeekBar
     private var updating = false
 
@@ -198,6 +199,15 @@ class MainActivity : Activity() {
             addView(label("1000 ms", 10f, muted))
         }
         delayCard.addView(scale)
+        val estimateRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, 0)
+        }
+        estimateRow.addView(label("Perkiraan durasi", 12f, muted), LinearLayout.LayoutParams(0, -2, 1f))
+        estimateLabel = label("0 detik", 13f, cyan, true)
+        estimateRow.addView(estimateLabel)
+        delayCard.addView(estimateRow)
         page.addView(delayCard, spacedParams(top = 14))
 
         val keyboardCard = card()
@@ -335,11 +345,22 @@ class MainActivity : Activity() {
         delayLabel.text = "${state.delayMs} ms"
         statusLabel.text = state.status.uppercase()
         progressLabel.text = "${state.progress} / ${state.total} karakter"
+        val remainingMs = state.text.codePointCount(0, state.text.length).toLong() * state.delayMs
+        estimateLabel.text = formatDuration(remainingMs)
     }
 
     override fun onResume() {
         super.onResume()
         if (::statusLabel.isInitialized) updateLabels()
+    }
+
+    private fun formatDuration(milliseconds: Long): String {
+        val seconds = (milliseconds + 999L) / 1000L
+        return when {
+            seconds < 60 -> "$" + "seconds detik"
+            seconds < 3600 -> "$" + "{seconds / 60} mnt $" + "{seconds % 60} dtk"
+            else -> "$" + "{seconds / 3600} jam $" + "{(seconds % 3600) / 60} mnt"
+        }
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
