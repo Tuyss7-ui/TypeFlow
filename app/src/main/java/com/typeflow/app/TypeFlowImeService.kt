@@ -3,6 +3,7 @@ package com.typeflow.app
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -24,6 +25,10 @@ class TypeFlowImeService : InputMethodService() {
             val state = TypeFlowState.snapshot()
             if (!state.running || state.paused) {
                 refreshStatus()
+                return
+            }
+            if (isSensitiveField(currentInputEditorInfo)) {
+                stopTyping("Diblokir: kolom password/sensitif")
                 return
             }
             val connection = currentInputConnection
@@ -107,6 +112,10 @@ class TypeFlowImeService : InputMethodService() {
             stopTyping("Belum ada teks. Isi di aplikasi TypeFlow.")
             return
         }
+        if (isSensitiveField(currentInputEditorInfo)) {
+            stopTyping("Diblokir: TypeFlow tidak berjalan di kolom password/sensitif")
+            return
+        }
         if (currentInputConnection == null) {
             stopTyping("Pilih kolom teks terlebih dahulu")
             return
@@ -118,6 +127,24 @@ class TypeFlowImeService : InputMethodService() {
         TypeFlowState.begin(characters.size)
         refreshStatus()
         handler.post(ticker)
+    }
+
+    private fun isSensitiveField(info: EditorInfo?): Boolean {
+        val inputType = info?.inputType ?: return false
+        val inputClass = inputType and InputType.TYPE_MASK_CLASS
+        val variation = inputType and InputType.TYPE_MASK_VARIATION
+
+        return when (inputClass) {
+            InputType.TYPE_CLASS_TEXT ->
+                variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+
+            InputType.TYPE_CLASS_NUMBER ->
+                variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+
+            else -> false
+        }
     }
 
     private fun togglePause() {
@@ -163,6 +190,10 @@ class TypeFlowImeService : InputMethodService() {
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         stopTyping("Pilih kolom. Tekan Mulai untuk menjalankan.")
         super.onStartInput(attribute, restarting)
+        if (isSensitiveField(attribute)) {
+            TypeFlowState.stop("Diblokir: kolom password/sensitif")
+            refreshStatus()
+        }
     }
 
     override fun onFinishInput() {
