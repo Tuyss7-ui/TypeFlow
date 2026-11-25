@@ -27,13 +27,13 @@ import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
-    private val bg = Color.rgb(11, 13, 25)
-    private val surface = Color.rgb(23, 26, 45)
-    private val surfaceAlt = Color.rgb(30, 34, 57)
-    private val purple = Color.rgb(153, 126, 255)
-    private val cyan = Color.rgb(91, 218, 220)
-    private val white = Color.rgb(246, 247, 255)
-    private val muted = Color.rgb(160, 166, 192)
+    private val bg = Color.rgb(247, 249, 248)
+    private val surface = Color.rgb(255, 255, 255)
+    private val surfaceAlt = Color.rgb(244, 247, 246)
+    private val purple = Color.rgb(24, 137, 96)
+    private val cyan = Color.rgb(24, 137, 96)
+    private val white = Color.rgb(32, 43, 39)
+    private val muted = Color.rgb(112, 127, 120)
 
     private lateinit var editor: EditText
     private lateinit var delayLabel: TextView
@@ -48,7 +48,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = bg
         window.navigationBarColor = bg
-        window.decorView.systemUiVisibility = 0
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         buildScreen()
         val state = TypeFlowState.snapshot()
         editor.setText(state.text)
@@ -154,7 +155,7 @@ class MainActivity : Activity() {
         }
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(24), dp(20), dp(30))
+            setPadding(dp(20), dp(20), dp(20), dp(28))
         }
         scroll.addView(page)
 
@@ -175,31 +176,31 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), 0, 0, 0)
         }
-        brand.addView(label("TYPEFLOW", 19f, white, true))
-        brand.addView(label("SMART TEXT INPUT", 10f, muted, true))
+        brand.addView(label("TypeFlow", 19f, white, true))
+        brand.addView(label("TEXT INPUT TOOL", 10f, muted, true))
         topRow.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        topRow.addView(pill("ANDROID IME", cyan))
+        topRow.addView(pill("KEYBOARD", cyan))
         page.addView(topRow)
 
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(surface, 22)
+            background = rounded(surface, 20)
             setPadding(dp(18), dp(18), dp(18), dp(18))
         }
-        hero.addView(label("Tulis sekali. Atur. Kirim.", 22f, white, true))
+        hero.addView(label("Siapkan teks dengan mudah.", 21f, white, true))
         hero.addView(label(
-            "Siapkan teks lalu masukkan ke kolom yang kamu pilih melalui keyboard TypeFlow.",
+            "Tulis atau tempel teks, atur jeda, lalu gunakan TypeFlow dari kolom teks pilihanmu.",
             13f, muted
         ))
         page.addView(hero, spacedParams(top = 20, bottom = 2))
 
         val editorCard = card()
-        editorCard.addView(sectionTitle("EDITOR TEKS", "01"))
+        editorCard.addView(sectionTitle("Teks", "01"))
         editor = EditText(this).apply {
             isSaveEnabled = false
             setTextColor(white)
             setHintTextColor(Color.rgb(112, 120, 151))
-            hint = "Tulis atau tempel teks di sini..."
+            hint = "Mulai tulis atau tempel teks di sini"
             textSize = 15f
             gravity = Gravity.TOP or Gravity.START
             minLines = 6
@@ -222,7 +223,7 @@ class MainActivity : Activity() {
         page.addView(editorCard, spacedParams(top = 16))
 
         val delayCard = card()
-        delayCard.addView(sectionTitle("PENGATURAN JEDA", "02"))
+        delayCard.addView(sectionTitle("Pengaturan jeda", "02"))
         val delayHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -256,7 +257,7 @@ class MainActivity : Activity() {
         page.addView(delayCard, spacedParams(top = 14))
 
         val keyboardCard = card()
-        keyboardCard.addView(sectionTitle("KEYBOARD TYPEFLOW", "03"))
+        keyboardCard.addView(sectionTitle("Keyboard", "03"))
         keyboardCard.addView(label(
             "Aktifkan TypeFlow di pengaturan Android, lalu pilih sebagai keyboard saat kolom teks sudah terbuka.",
             13f, muted
@@ -271,7 +272,7 @@ class MainActivity : Activity() {
         page.addView(keyboardCard, spacedParams(top = 14))
 
         val statusCard = card()
-        statusCard.addView(sectionTitle("STATUS PROSES", "04"))
+        statusCard.addView(sectionTitle("Status proses", "04"))
         val statusRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -313,8 +314,8 @@ class MainActivity : Activity() {
 
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(surface, 20)
-        setPadding(dp(16), dp(16), dp(16), dp(16))
+        background = rounded(surface, 18)
+        setPadding(dp(16), dp(15), dp(16), dp(15))
     }
 
     private fun sectionTitle(value: String, number: String): LinearLayout {
@@ -338,12 +339,12 @@ class MainActivity : Activity() {
 
     private fun pill(value: String, color: Int) = TextView(this).apply {
         text = value
-        textSize = 9f
+        textSize = 10f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
         setTextColor(color)
-        setPadding(dp(10), dp(7), dp(10), dp(7))
-        background = rounded(Color.rgb(39, 42, 68), 30)
+        setPadding(dp(10), dp(6), dp(10), dp(6))
+        background = rounded(Color.rgb(231, 244, 238), 30)
     }
 
     private fun primaryButton(value: String, action: () -> Unit) = Button(this).apply {
@@ -353,7 +354,7 @@ class MainActivity : Activity() {
         setTextColor(Color.WHITE)
         backgroundTintList = android.content.res.ColorStateList.valueOf(purple)
         isAllCaps = false
-        minHeight = dp(50)
+        minHeight = dp(48)
         setOnClickListener { action() }
     }
 
