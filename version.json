@@ -1,7 +1,7 @@
 {
-  "latestVersionCode": 5,
-  "latestVersionName": "1.4.0",
+  "latestVersionCode": 6,
+  "latestVersionName": "1.5.0",
   "minVersionCode": 5,
   "releaseUrl": "https://github.com/Tuyss7-ui/TypeFlow/releases/latest",
-  "message": "TypeFlow 1.4.0 memperkuat pemeriksaan pembaruan melalui HTTPS dan validasi alamat pembaruan."
+  "message": "TypeFlow 1.5.0 menghadirkan dashboard, editor dan pengaturan baru dengan tampilan biru-putih, preferensi ukuran teks, serta penyempurnaan panel keyboard."
 }
