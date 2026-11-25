@@ -15,6 +15,7 @@ import android.os.Looper
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import javax.net.ssl.HttpsURLConnection
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -58,27 +59,49 @@ class MainActivity : Activity() {
 
     private fun checkMandatoryUpdate() {
         Thread {
+            var connection: HttpsURLConnection? = null
             try {
-                val connection = (URL("https://raw.githubusercontent.com/Tuyss7-ui/TypeFlow/main/version.json").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 5000
-                    readTimeout = 5000
-                    setRequestProperty("Accept", "application/json")
-                }
-                val payload = connection.inputStream.bufferedReader().use { it.readText() }
-                connection.disconnect()
+                val endpoint = URL("https://raw.githubusercontent.com/Tuyss7-ui/TypeFlow/main/version.json")
+                require(endpoint.protocol == "https" && endpoint.host == "raw.githubusercontent.com")
+                connection = endpoint.openConnection() as HttpsURLConnection
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = 5000
+                connection.readTimeout = 5000
+                connection.useCaches = false
+                connection.requestMethod = "GET"
+                connection.setRequestProperty("Accept", "application/json")
+                connection.setRequestProperty("User-Agent", "TypeFlow-Android")
+
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) return@Thread
+                val payload = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                if (payload.length > 16_384) return@Thread
+
                 val remote = JSONObject(payload)
-                val minimumVersion = remote.optInt("minVersionCode", 1)
+                val minimumVersion = remote.optInt("minVersionCode", 1).coerceAtLeast(1)
                 val latestName = remote.optString("latestVersionName", "versi terbaru")
-                val releaseUrl = remote.optString("releaseUrl", "https://github.com/Tuyss7-ui/TypeFlow/releases/latest")
-                val message = remote.optString("message", "Pembaruan wajib tersedia untuk TypeFlow.")
+                val releaseUri = Uri.parse(remote.optString(
+                    "releaseUrl",
+                    "https://github.com/Tuyss7-ui/TypeFlow/releases/latest"
+                ))
+                if (releaseUri.scheme != "https" || releaseUri.host != "github.com") return@Thread
+                val message = remote.optString(
+                    "message",
+                    "Pembaruan wajib tersedia untuk TypeFlow."
+                ).take(500)
+
                 @Suppress("DEPRECATION")
                 val installedVersion = packageManager.getPackageInfo(packageName, 0).versionCode
                 if (installedVersion < minimumVersion) {
-                    runOnUiThread { showMandatoryUpdate(latestName, releaseUrl, message) }
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            showMandatoryUpdate(latestName, releaseUri.toString(), message)
+                        }
+                    }
                 }
             } catch (_: Exception) {
-                // Offline or update service unavailable: keep the editor usable.
+                // If the trusted update endpoint is unavailable, keep the editor usable.
+            } finally {
+                connection?.disconnect()
             }
         }.start()
     }
