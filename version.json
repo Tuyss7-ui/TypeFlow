@@ -1,7 +1,7 @@
 {
   "latestVersionCode": 5,
   "latestVersionName": "1.4.0",
-  "minVersionCode": 1,
+  "minVersionCode": 5,
   "releaseUrl": "https://github.com/Tuyss7-ui/TypeFlow/releases/latest",
   "message": "TypeFlow 1.4.0 memperkuat pemeriksaan pembaruan melalui HTTPS dan validasi alamat pembaruan."
 }
