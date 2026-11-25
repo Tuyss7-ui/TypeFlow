@@ -357,9 +357,9 @@ class MainActivity : Activity() {
     private fun formatDuration(milliseconds: Long): String {
         val seconds = (milliseconds + 999L) / 1000L
         return when {
-            seconds < 60 -> "$" + "seconds detik"
-            seconds < 3600 -> "$" + "{seconds / 60} mnt $" + "{seconds % 60} dtk"
-            else -> "$" + "{seconds / 3600} jam $" + "{(seconds % 3600) / 60} mnt"
+            seconds < 60 -> "$seconds detik"
+            seconds < 3600 -> "${seconds / 60} mnt ${seconds % 60} dtk"
+            else -> "${seconds / 3600} jam ${(seconds % 3600) / 60} mnt"
         }
     }
 
