@@ -86,7 +86,7 @@ class MainActivity : Activity() {
         if (isFinishing || isDestroyed) return
         AlertDialog.Builder(this)
             .setTitle("Pembaruan TypeFlow diperlukan")
-            .setMessage("Versi terbaru: $version\\n\\n$message\\n\\nPerbarui aplikasi untuk melanjutkan.")
+            .setMessage("Versi terbaru: $version\n\n$message\n\nPerbarui aplikasi untuk melanjutkan.")
             .setCancelable(false)
             .setPositiveButton("Perbarui sekarang") { _, _ ->
                 try {
