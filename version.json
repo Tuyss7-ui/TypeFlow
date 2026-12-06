@@ -1,7 +1,7 @@
 {
-  "latestVersionCode": 6,
-  "latestVersionName": "1.5.0",
+  "latestVersionCode": 7,
+  "latestVersionName": "1.5.1",
   "minVersionCode": 5,
   "releaseUrl": "https://github.com/Tuyss7-ui/TypeFlow/releases/latest",
-  "message": "TypeFlow 1.5.0 menghadirkan dashboard, editor dan pengaturan baru dengan tampilan biru-putih, preferensi ukuran teks, serta penyempurnaan panel keyboard."
+  "message": "TypeFlow 1.5.1 memperbaiki pembaruan status editor, penghentian proses saat fokus hilang, dan respons UI pada interval 0 ms."
 }
