@@ -373,7 +373,7 @@ class MainActivity : Activity() {
 
     private fun versionName(): String = try {
         @Suppress("DEPRECATION")
-        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.5.0"
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.5.1"
     } catch (_: Exception) { "1.5.0" }
 
     private fun isEnabled(): Boolean =
@@ -447,7 +447,7 @@ class MainActivity : Activity() {
 
     private fun changelog() {
         AlertDialog.Builder(this).setTitle("Riwayat perubahan")
-            .setMessage("TypeFlow 1.5.0\n• Dashboard, editor, dan pengaturan dalam navigasi bawah.\n• Identitas visual biru-putih.\n• Pengaturan ukuran teks editor.\n• Status keyboard dan pemeriksaan pembaruan.\n\nTypeFlow 1.4.0\n• Estimasi durasi input.\n• Pemeriksaan pembaruan HTTPS.\n\nTypeFlow 1.3.0\n• Editor teks dan interval input.\n• Kontrol Mulai, Jeda/Lanjut, dan Stop dari keyboard.")
+            .setMessage("TypeFlow 1.5.1\n• Perbaikan status proses setelah keyboard ditutup atau kehilangan fokus.\n• Penjadwalan input jeda 0 ms dibuat lebih ramah terhadap respons UI.\n• Status editor diperbarui saat kembali dari keyboard.\n\nTypeFlow 1.5.0\n• Dashboard, editor, dan pengaturan dalam navigasi bawah.\n• Identitas visual biru-putih.\n• Pengaturan ukuran teks editor.\n• Status keyboard dan pemeriksaan pembaruan.\n\nTypeFlow 1.4.0\n• Estimasi durasi input.\n• Pemeriksaan pembaruan HTTPS.\n\nTypeFlow 1.3.0\n• Editor teks dan interval input.\n• Kontrol Mulai, Jeda/Lanjut, dan Stop dari keyboard.")
             .setPositiveButton("Tutup", null).show()
     }
 
@@ -459,7 +459,10 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (::content.isInitialized && pageNow == 0 && content.childCount > 0) showPage(0)
+        if (::content.isInitialized) {
+            if (pageNow == 0 && content.childCount > 0) showPage(0)
+            else if (pageNow == 1 && ::editor.isInitialized) refreshEditor()
+        }
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
