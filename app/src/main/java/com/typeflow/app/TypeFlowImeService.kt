@@ -40,7 +40,7 @@ class TypeFlowImeService : InputMethodService() {
             index++
             TypeFlowState.advance()
             refreshStatus()
-            if (index >= characters.size) stopTyping("Selesai") else handler.postDelayed(this, delayMs.toLong())
+            if (index >= characters.size) stopTyping("Selesai") else handler.postDelayed(this, delayMs.coerceAtLeast(1).toLong())
         }
     }
 
@@ -175,19 +175,27 @@ class TypeFlowImeService : InputMethodService() {
         }
     }
 
+    private fun stopIfActive(message: String) {
+        handler.removeCallbacks(ticker)
+        val state = TypeFlowState.snapshot()
+        if (state.running || state.paused) TypeFlowState.stop(message)
+        refreshStatus()
+    }
+
     override fun onFinishInput() {
-        stopTyping("Dihentikan: kolom input kehilangan fokus")
+        stopIfActive("Dihentikan: kolom input kehilangan fokus")
         super.onFinishInput()
     }
 
     override fun onWindowHidden() {
-        stopTyping("Dihentikan: keyboard ditutup")
+        stopIfActive("Dihentikan: keyboard ditutup")
         super.onWindowHidden()
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        TypeFlowState.stop("Keyboard ditutup")
+        val state = TypeFlowState.snapshot()
+        if (state.running || state.paused) TypeFlowState.stop("Keyboard ditutup")
         super.onDestroy()
     }
 
