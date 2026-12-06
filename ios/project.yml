@@ -19,25 +19,21 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.typeflow.ios
         INFOPLIST_KEY_CFBundleDisplayName: TypeFlow
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_ENTITLEMENTS: TypeFlow/TypeFlow.entitlements
+    dependencies:
+      - target: TypeFlowKeyboard
+        embed: true
   TypeFlowKeyboard:
     type: app-extension
     platform: iOS
     sources:
       - path: Keyboard
       - path: Shared
+    info:
+      path: Keyboard/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.typeflow.ios.keyboard
-        INFOPLIST_KEY_CFBundleDisplayName: TypeFlow Keyboard
-        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.keyboard-service
-        INFOPLIST_KEY_NSExtension_NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).KeyboardViewController"
-        GENERATE_INFOPLIST_FILE: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         CODE_SIGN_ENTITLEMENTS: Keyboard/Keyboard.entitlements
-    dependencies:
-      - target: TypeFlow
-        embed: false
