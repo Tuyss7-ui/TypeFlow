@@ -11,6 +11,7 @@ internal class InputDiagnostics(private val configuredDelayMs: Int) {
     private var intervalSum = 0L
     private var intervalMin = Long.MAX_VALUE
     private var intervalMax = 0L
+    private var lateIntervals = 0
 
     @Synchronized
     fun recordAccepted(nowMs: Long) {
@@ -21,6 +22,7 @@ internal class InputDiagnostics(private val configuredDelayMs: Int) {
             intervalSum += gap
             intervalMin = minOf(intervalMin, gap)
             intervalMax = maxOf(intervalMax, gap)
+            if (gap > configuredDelayMs + 20L) lateIntervals++
         }
         lastCommitAt = nowMs
     }
@@ -35,6 +37,7 @@ internal class InputDiagnostics(private val configuredDelayMs: Int) {
         if (intervals == 0) return "Berhasil $accepted • jeda target $configuredDelayMs ms"
         val average = intervalSum.toDouble() / intervals
         return "Berhasil $accepted • target $configuredDelayMs ms • " +
-            "aktual rata-rata ${average.toLong()} ms • rentang $intervalMin–$intervalMax ms"
+            "aktual rata-rata ${average.toLong()} ms • rentang $intervalMin–$intervalMax ms • " +
+            "terlambat >20 ms: $lateIntervals"
     }
 }
