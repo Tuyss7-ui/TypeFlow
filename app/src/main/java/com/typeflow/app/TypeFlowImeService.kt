@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -26,6 +27,8 @@ class TypeFlowImeService : InputMethodService() {
     private var delayMs = 50
     private var targetPackageName: String? = null
     private var targetFieldId: Int = 0
+    private var diagnostics: InputDiagnostics? = null
+    private lateinit var diagnosticsView: TextView
     private lateinit var statusView: TextView
     private lateinit var progressView: TextView
     private lateinit var progressBar: ProgressBar
@@ -57,6 +60,7 @@ class TypeFlowImeService : InputMethodService() {
                     return
                 }
             }
+            diagnostics?.recordAccepted(SystemClock.uptimeMillis())
             index++
             TypeFlowState.advance()
             refreshStatus()
@@ -93,6 +97,8 @@ class TypeFlowImeService : InputMethodService() {
             progressTintList = android.content.res.ColorStateList.valueOf(blue)
         }
         panel.addView(progressBar, spaced(6))
+        diagnosticsView = text("Diagnostik sesi belum dimulai", 10f, muted)
+        panel.addView(diagnosticsView, spaced(4))
         panel.addView(button("Mulai", true) { startTyping() }, spaced(10))
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(button("Jeda / Lanjut", false) { togglePause() },
@@ -141,6 +147,7 @@ class TypeFlowImeService : InputMethodService() {
         characters = UnicodeText.splitGraphemes(draft.text)
         index = 0
         delayMs = draft.delayMs.coerceIn(0, 1000)
+        diagnostics = InputDiagnostics(delayMs)
         TypeFlowState.begin(characters.size)
         TransparencyMode.logSessionStart(this, targetPackageName)
         DetectionDiagnostics.record("session_start", "target=" + (targetPackageName ?: "unknown") + " characters=" + characters.size)
@@ -165,9 +172,14 @@ class TypeFlowImeService : InputMethodService() {
         val state = TypeFlowState.snapshot()
         if (!state.running && !state.paused) return
         if (state.paused) {
-            TypeFlowState.setPaused(false); handler.removeCallbacks(ticker); handler.post(ticker)
+            TypeFlowState.setPaused(false)
+            diagnostics?.breakInterval()
+            handler.removeCallbacks(ticker)
+            handler.post(ticker)
         } else {
-            TypeFlowState.setPaused(true); handler.removeCallbacks(ticker)
+            TypeFlowState.setPaused(true)
+            diagnostics?.breakInterval()
+            handler.removeCallbacks(ticker)
         }
         refreshStatus()
     }
@@ -188,6 +200,9 @@ class TypeFlowImeService : InputMethodService() {
         if (!::statusView.isInitialized) return
         val state = TypeFlowState.snapshot()
         statusView.text = state.status
+        if (::diagnosticsView.isInitialized) {
+            diagnosticsView.text = diagnostics?.report() ?: "Diagnostik sesi belum dimulai"
+        }
         progressView.text = state.progress.toString() + " / " + state.total + " karakter"
         progressBar.progress = if (state.total == 0) 0 else (state.progress * 100 / state.total).coerceIn(0, 100)
     }
