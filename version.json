@@ -1,7 +1,7 @@
 {
-  "latestVersionCode": 7,
-  "latestVersionName": "1.5.1",
+  "latestVersionCode": 8,
+  "latestVersionName": "1.6.0",
   "minVersionCode": 5,
   "releaseUrl": "https://github.com/Tuyss7-ui/TypeFlow/releases/latest",
-  "message": "TypeFlow 1.5.1 memperbaiki pembaruan status editor, penghentian proses saat fokus hilang, dan respons UI pada interval 0 ms."
+  "message": "TypeFlow 1.6.0 memperbaiki penanganan koneksi input, memeriksa perubahan kolom tujuan, dan menghentikan proses dengan status yang jelas saat input gagal."
 }
