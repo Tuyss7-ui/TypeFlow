@@ -175,7 +175,7 @@ class TypeFlowImeService : InputMethodService() {
     private fun stopTyping(message: String) {
         handler.removeCallbacks(ticker)
         val previous = TypeFlowState.snapshot()
-        if (previous.running || previous.paused) {
+        if (previous.running || previous.paused || message == "Selesai") {
             TransparencyMode.logSessionStop(this, message)
             DetectionDiagnostics.record("session_stop", message)
         }
