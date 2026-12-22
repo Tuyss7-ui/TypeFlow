@@ -25,11 +25,11 @@ class UnicodeTextTest {
     }
 
     @Test fun combiningMarkDoesNotAttachAcrossLineBreak() {
-        assertEquals(listOf("\\n", "\\u0301"), UnicodeText.splitGraphemes("\\n\\u0301"))
+        assertEquals(listOf("\n", "\u0301"), UnicodeText.splitGraphemes("\n\u0301"))
     }
 
     @Test fun keepsEmojiTagCharactersTogether() {
-        val flag = "\\uD83C\\uDFF4\\uDB40\\uDC67\\uDB40\\uDC62\\uDB40\\uDC65\\uDB40\\uDC6E\\uDB40\\uDC67\\uDB40\\uDC7F"
+        val flag = "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67\uDB40\uDC7F"
         assertEquals(listOf(flag), UnicodeText.splitGraphemes(flag))
     }
 
