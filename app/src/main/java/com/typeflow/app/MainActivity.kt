@@ -303,7 +303,16 @@ class MainActivity : Activity() {
         val privacy = card()
         privacy.addView(label("Privasi & keamanan", 15f, ink, true))
         privacy.addView(label("Draft diproses di memori aplikasi. Layanan keyboard menghentikan proses ketika keyboard ditutup, kolom kehilangan fokus, atau input ditolak. Kolom password dan input sensitif diblokir.", 13f, muted), lp(8))
-        privacy.addView(action("Baca informasi privasi", false) { privacyDialog() }, lp(12))
+        val transparencyEnabled = getSharedPreferences("typeflow_preferences", Context.MODE_PRIVATE)
+            .getBoolean(TransparencyMode.PREFERENCE_KEY, true)
+        privacy.addView(action("Transparency Mode: " + if (transparencyEnabled) "Aktif" else "Nonaktif", false) {
+            val prefs = getSharedPreferences("typeflow_preferences", Context.MODE_PRIVATE)
+            val next = !prefs.getBoolean(TransparencyMode.PREFERENCE_KEY, true)
+            prefs.edit().putBoolean(TransparencyMode.PREFERENCE_KEY, next).apply()
+            Toast.makeText(this, if (next) "Transparency Mode aktif" else "Transparency Mode nonaktif", Toast.LENGTH_SHORT).show()
+            showPage(2)
+        }, lp(12))
+        privacy.addView(action("Baca informasi privasi", false) { privacyDialog() }, lp(8))
         body.addView(privacy, lp(14))
 
         val about = card()
