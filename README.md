@@ -8,11 +8,11 @@ TypeFlow adalah aplikasi Android native Kotlin yang menyediakan editor teks dan 
 - Keyboard Android khusus melalui `InputMethodService`.
 - Mulai, Jeda/Lanjut, Stop, progres karakter, dan Bersihkan.
 - Pengiriman hanya dimulai setelah pengguna memilih kolom tujuan dan menekan **Mulai** di keyboard TypeFlow.
-- Teks dan status disimpan di memori proses saja. Tidak memakai akun, database, riwayat, file, atau SharedPreferences.
+- Teks dan status disimpan di memori proses saja. Draft dan status teks aktif berada di memori proses. Preferensi ukuran editor disimpan lokal melalui SharedPreferences.
 
 ## Keamanan dan privasi
 - Backup Android dinonaktifkan (`allowBackup=false`).
-- Cleartext network traffic dinonaktifkan. Aplikasi tidak memerlukan izin internet.
+- Cleartext network traffic dinonaktifkan. Aplikasi menggunakan koneksi HTTPS hanya untuk pemeriksaan metadata pembaruan.
 - Layanan keyboard hanya dapat diikat oleh komponen yang memiliki izin sistem `BIND_INPUT_METHOD`.
 - TypeFlow menolak menjalankan pengetikan otomatis pada kolom password teks, password web, visible password, dan password angka.
 - Tidak ada clipboard reader, analytics, akun, database, riwayat, file, atau penyimpanan permanen.
@@ -26,7 +26,7 @@ TypeFlow adalah aplikasi Android native Kotlin yang menyediakan editor teks dan 
 - Android Gradle Plugin 8.7.3
 - Kotlin 2.0.21
 - Compile/Target SDK 35
-- Minimum SDK 23
+- Minimum SDK 26
 
 ## Build lokal
 ```bash
@@ -55,3 +55,25 @@ Workflow `.github/workflows/android.yml` berjalan saat push ke branch `main` ata
 
 ## Catatan verifikasi
 Build harus diverifikasi melalui hasil GitHub Actions. Keberadaan source code atau workflow saja bukan bukti bahwa APK sudah berhasil dibuat.
+
+## Module status
+
+| # | Module | Status |
+|---:|---|---|
+| 1 | Input Engine | Active |
+| 2 | Compatibility | Active |
+| 3 | Unicode Handler | Active |
+| 4 | Focus Handler | Active |
+| 5 | Error Handler | Active |
+| 6 | Detection Diagnostics | Passive diagnostics only |
+| 7 | False Positive Testing | Authorized false-positive evaluation |
+| 8 | Automation Concealment | [RESEARCH ONLY — NOT IMPLEMENTED] |
+| 9 | Transparency Mode | Default ON; configurable in app settings |
+
+### Transparency Mode
+
+Transparency Mode is enabled by default using the preference key `typeflow_transparency_enabled`. When enabled, the IME displays an automation disclosure in its keyboard panel and writes local Android logcat session markers under `TypeFlow-Automation`.
+
+These local logs are not guaranteed to be visible to a target website. A web-side `CustomEvent('typeflow:start', { detail: { automated: true } })` is only an opt-in integration for a web application that explicitly installs a compatible bridge and listener; an Android IME cannot dispatch that event into arbitrary websites. It is not a universal detection or disclosure mechanism.
+
+See [ETHICS.md](ETHICS.md), [automation concealment research](docs/research/automation-concealment.md), and [audit log](docs/research/audit-log.md).

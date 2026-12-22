@@ -29,7 +29,7 @@ object TypeFlowState {
         text = value
         delayMs = delay.coerceIn(0, 1000)
         progress = 0
-        total = value.codePointCount(0, value.length)
+        total = UnicodeText.splitGraphemes(value).size
         status = if (value.isBlank()) "Belum ada teks" else "Teks siap digunakan"
     }
 

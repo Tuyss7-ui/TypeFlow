@@ -18,6 +18,7 @@ import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
@@ -28,14 +29,14 @@ import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
 class MainActivity : Activity() {
-    private val blue = Color.rgb(37, 99, 235)
-    private val lightBlue = Color.rgb(96, 165, 250)
-    private val bg = Color.rgb(248, 250, 252)
+    private val blue = Color.rgb(67, 86, 220)
+    private val lightBlue = Color.rgb(112, 132, 255)
+    private val bg = Color.rgb(246, 248, 253)
     private val white = Color.WHITE
-    private val ink = Color.rgb(23, 32, 51)
+    private val ink = Color.rgb(22, 29, 49)
     private val muted = Color.rgb(100, 116, 139)
-    private val line = Color.rgb(226, 232, 240)
-    private val pale = Color.rgb(239, 246, 255)
+    private val line = Color.rgb(229, 233, 244)
+    private val pale = Color.rgb(239, 241, 255)
     private lateinit var content: LinearLayout
     private lateinit var homeTab: TextView
     private lateinit var editorTab: TextView
@@ -47,6 +48,7 @@ class MainActivity : Activity() {
     private lateinit var estimateLabel: TextView
     private lateinit var statusLabel: TextView
     private lateinit var progressLabel: TextView
+    private lateinit var progressBar: ProgressBar
     private var fontSize = 16
     private var pageNow = 0
     private var suppressWatcher = false
@@ -119,7 +121,11 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val logo = TextView(this).apply {
             text = "TF"; textSize = 17f; gravity = Gravity.CENTER
-            typeface = Typeface.DEFAULT_BOLD; setTextColor(white); background = shape(blue, 14)
+            typeface = Typeface.DEFAULT_BOLD; setTextColor(white)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(blue, lightBlue)).apply {
+                cornerRadius = dp(14).toFloat()
+            }
+            elevation = dp(3).toFloat()
         }
         row.addView(logo, LinearLayout.LayoutParams(dp(46), dp(46)))
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, 0) }
@@ -228,6 +234,14 @@ class MainActivity : Activity() {
         progressLabel = label("0 / 0 karakter", 12f, muted)
         status.addView(statusLabel, lp(8))
         status.addView(progressLabel, lp(2))
+        progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(blue)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(line)
+            minHeight = dp(7)
+        }
+        status.addView(progressBar, lp(10))
         body.addView(status, lp(14))
 
         val keyboard = card()
@@ -303,7 +317,16 @@ class MainActivity : Activity() {
         val privacy = card()
         privacy.addView(label("Privasi & keamanan", 15f, ink, true))
         privacy.addView(label("Draft diproses di memori aplikasi. Layanan keyboard menghentikan proses ketika keyboard ditutup, kolom kehilangan fokus, atau input ditolak. Kolom password dan input sensitif diblokir.", 13f, muted), lp(8))
-        privacy.addView(action("Baca informasi privasi", false) { privacyDialog() }, lp(12))
+        val transparencyEnabled = getSharedPreferences("typeflow_preferences", Context.MODE_PRIVATE)
+            .getBoolean(TransparencyMode.PREFERENCE_KEY, true)
+        privacy.addView(action("Transparency Mode: " + if (transparencyEnabled) "Aktif" else "Nonaktif", false) {
+            val prefs = getSharedPreferences("typeflow_preferences", Context.MODE_PRIVATE)
+            val next = !prefs.getBoolean(TransparencyMode.PREFERENCE_KEY, true)
+            prefs.edit().putBoolean(TransparencyMode.PREFERENCE_KEY, next).apply()
+            Toast.makeText(this, if (next) "Transparency Mode aktif" else "Transparency Mode nonaktif", Toast.LENGTH_SHORT).show()
+            showPage(2)
+        }, lp(12))
+        privacy.addView(action("Baca informasi privasi", false) { privacyDialog() }, lp(8))
         body.addView(privacy, lp(14))
 
         val about = card()
@@ -325,8 +348,9 @@ class MainActivity : Activity() {
 
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(16), dp(16), dp(16))
+        setPadding(dp(17), dp(17), dp(17), dp(17))
         background = shape(white, 18, line)
+        elevation = dp(2).toFloat()
     }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
@@ -337,6 +361,7 @@ class MainActivity : Activity() {
 
     private fun action(title: String, primary: Boolean, callback: () -> Unit) = TextView(this).apply {
         text = title; textSize = 14f; gravity = Gravity.CENTER
+        minHeight = dp(48)
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(if (primary) white else blue)
         setPadding(dp(16), dp(13), dp(16), dp(13))
@@ -355,11 +380,13 @@ class MainActivity : Activity() {
     private fun refreshEditor() {
         if (!::editor.isInitialized) return
         val state = TypeFlowState.snapshot()
-        countLabel.text = state.text.codePointCount(0, state.text.length).toString() + " karakter"
+        countLabel.text = UnicodeText.splitGraphemes(state.text).size.toString() + " karakter"
         delayLabel.text = state.delayMs.toString() + " ms"
         statusLabel.text = state.status
         progressLabel.text = state.progress.toString() + " / " + state.total + " karakter"
-        estimateLabel.text = "Perkiraan durasi: " + duration(state.text.codePointCount(0, state.text.length).toLong() * state.delayMs)
+        progressBar.max = state.total.coerceAtLeast(1)
+        progressBar.progress = state.progress.coerceIn(0, progressBar.max)
+        estimateLabel.text = "Perkiraan durasi: " + duration(UnicodeText.splitGraphemes(state.text).size.toLong() * state.delayMs)
     }
 
     private fun duration(ms: Long): String {
@@ -373,8 +400,8 @@ class MainActivity : Activity() {
 
     private fun versionName(): String = try {
         @Suppress("DEPRECATION")
-        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.6.0"
-    } catch (_: Exception) { "1.6.0" }
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.6.1"
+    } catch (_: Exception) { "1.6.1" }
 
     private fun isEnabled(): Boolean =
         Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_INPUT_METHODS).orEmpty().contains("$packageName/.TypeFlowImeService")
@@ -391,7 +418,7 @@ class MainActivity : Activity() {
         Thread {
             var conn: HttpsURLConnection? = null
             try {
-                val url = URL("https://raw.githubusercontent.com/Tuyss7-ui/TypeFlow/main/version.json")
+                val url = URL("https://raw.githubusercontent.com/Udin680/TypeFlow/main/version.json")
                 require(url.protocol == "https" && url.host == "raw.githubusercontent.com")
                 conn = url.openConnection() as HttpsURLConnection
                 conn.instanceFollowRedirects = false
@@ -409,7 +436,7 @@ class MainActivity : Activity() {
                 val msg = data.optString("message", "Pembaruan TypeFlow tersedia.").take(500)
                 val release = Uri.parse(data.optString("releaseUrl"))
                 if (release.scheme != "https" || release.host != "github.com" ||
-                    release.path?.startsWith("/Tuyss7-ui/TypeFlow/releases") != true) {
+                    release.path?.startsWith("/Udin680/TypeFlow/releases") != true) {
                     throw IllegalStateException("Alamat pembaruan tidak valid.")
                 }
                 @Suppress("DEPRECATION")

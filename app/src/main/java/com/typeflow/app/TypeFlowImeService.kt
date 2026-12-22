@@ -47,10 +47,12 @@ class TypeFlowImeService : InputMethodService() {
             when (InputCommitter.commit { connection.commitText(characters[index], 1) }) {
                 InputCommitter.Result.SUCCESS -> Unit
                 InputCommitter.Result.REJECTED -> {
+                    DetectionDiagnostics.record("input_rejected", "target=" + (targetPackageName ?: "unknown"))
                     stopTyping("Input ditolak oleh aplikasi tujuan")
                     return
                 }
                 InputCommitter.Result.CONNECTION_ERROR -> {
+                    DetectionDiagnostics.record("connection_error", "target=" + (targetPackageName ?: "unknown"))
                     stopTyping("Koneksi kolom input terputus")
                     return
                 }
@@ -77,6 +79,9 @@ class TypeFlowImeService : InputMethodService() {
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0) }
         brand.addView(text("TypeFlow", 16f, ink, true))
         brand.addView(text("TEXT INPUT PANEL", 9f, muted, true))
+        if (TransparencyMode.isEnabled(this)) {
+            brand.addView(text("AUTOMATED INPUT • TRANSPARENCY ON", 9f, blue, true))
+        }
         top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         panel.addView(top)
         statusView = text("Siap", 13f, blue, true)
@@ -133,10 +138,12 @@ class TypeFlowImeService : InputMethodService() {
         if (editorInfo == null) { stopTyping("Info kolom input tidak tersedia"); return }
         targetPackageName = editorInfo.packageName
         targetFieldId = editorInfo.fieldId
-        characters = splitCodePoints(draft.text)
+        characters = UnicodeText.splitGraphemes(draft.text)
         index = 0
         delayMs = draft.delayMs.coerceIn(0, 1000)
         TypeFlowState.begin(characters.size)
+        TransparencyMode.logSessionStart(this, targetPackageName)
+        DetectionDiagnostics.record("session_start", "target=" + (targetPackageName ?: "unknown") + " characters=" + characters.size)
         refreshStatus()
         handler.post(ticker)
     }
@@ -166,19 +173,16 @@ class TypeFlowImeService : InputMethodService() {
     }
 
     private fun stopTyping(message: String) {
-        handler.removeCallbacks(ticker); TypeFlowState.stop(message); refreshStatus()
+        handler.removeCallbacks(ticker)
+        val previous = TypeFlowState.snapshot()
+        if (previous.running || previous.paused || message == "Selesai") {
+            TransparencyMode.logSessionStop(this, message)
+            DetectionDiagnostics.record("session_stop", message)
+        }
+        TypeFlowState.stop(message)
+        refreshStatus()
     }
 
-    private fun splitCodePoints(value: String): List<String> {
-        val result = ArrayList<String>()
-        var offset = 0
-        while (offset < value.length) {
-            val cp = value.codePointAt(offset)
-            result.add(String(Character.toChars(cp)))
-            offset += Character.charCount(cp)
-        }
-        return result
-    }
 
     private fun refreshStatus() {
         if (!::statusView.isInitialized) return
