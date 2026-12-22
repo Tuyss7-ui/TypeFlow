@@ -24,6 +24,8 @@ class TypeFlowImeService : InputMethodService() {
     private var characters: List<String> = emptyList()
     private var index = 0
     private var delayMs = 50
+    private var targetPackageName: String? = null
+    private var targetFieldId: Int = 0
     private lateinit var statusView: TextView
     private lateinit var progressView: TextView
     private lateinit var progressBar: ProgressBar
@@ -32,11 +34,27 @@ class TypeFlowImeService : InputMethodService() {
         override fun run() {
             val state = TypeFlowState.snapshot()
             if (!state.running || state.paused) { refreshStatus(); return }
-            if (isSensitiveField(currentInputEditorInfo)) { stopTyping("Diblokir: kolom password/sensitif"); return }
+            val activeEditor = currentInputEditorInfo
+            if (activeEditor == null || activeEditor.packageName != targetPackageName ||
+                activeEditor.fieldId != targetFieldId) {
+                stopTyping("Dihentikan: kolom tujuan berubah")
+                return
+            }
+            if (isSensitiveField(activeEditor)) { stopTyping("Diblokir: kolom password/sensitif"); return }
             val connection = currentInputConnection
             if (connection == null) { stopTyping("Kolom input tidak tersedia"); return }
             if (index >= characters.size) { stopTyping("Selesai"); return }
-            if (!connection.commitText(characters[index], 1)) { stopTyping("Input ditolak oleh aplikasi tujuan"); return }
+            when (InputCommitter.commit { connection.commitText(characters[index], 1) }) {
+                InputCommitter.Result.SUCCESS -> Unit
+                InputCommitter.Result.REJECTED -> {
+                    stopTyping("Input ditolak oleh aplikasi tujuan")
+                    return
+                }
+                InputCommitter.Result.CONNECTION_ERROR -> {
+                    stopTyping("Koneksi kolom input terputus")
+                    return
+                }
+            }
             index++
             TypeFlowState.advance()
             refreshStatus()
@@ -111,6 +129,10 @@ class TypeFlowImeService : InputMethodService() {
         if (draft.text.isEmpty()) { stopTyping("Belum ada teks. Isi di aplikasi TypeFlow."); return }
         if (isSensitiveField(currentInputEditorInfo)) { stopTyping("Diblokir: kolom password/sensitif"); return }
         if (currentInputConnection == null) { stopTyping("Pilih kolom teks terlebih dahulu"); return }
+        val editorInfo = currentInputEditorInfo
+        if (editorInfo == null) { stopTyping("Info kolom input tidak tersedia"); return }
+        targetPackageName = editorInfo.packageName
+        targetFieldId = editorInfo.fieldId
         characters = splitCodePoints(draft.text)
         index = 0
         delayMs = draft.delayMs.coerceIn(0, 1000)
