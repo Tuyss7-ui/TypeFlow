@@ -8,11 +8,11 @@ TypeFlow adalah aplikasi Android native Kotlin yang menyediakan editor teks dan 
 - Keyboard Android khusus melalui `InputMethodService`.
 - Mulai, Jeda/Lanjut, Stop, progres karakter, dan Bersihkan.
 - Pengiriman hanya dimulai setelah pengguna memilih kolom tujuan dan menekan **Mulai** di keyboard TypeFlow.
-- Teks dan status disimpan di memori proses saja. Tidak memakai akun, database, riwayat, file, atau SharedPreferences.
+- Teks dan status disimpan di memori proses saja. Draft dan status teks aktif berada di memori proses. Preferensi ukuran editor disimpan lokal melalui SharedPreferences.
 
 ## Keamanan dan privasi
 - Backup Android dinonaktifkan (`allowBackup=false`).
-- Cleartext network traffic dinonaktifkan. Aplikasi tidak memerlukan izin internet.
+- Cleartext network traffic dinonaktifkan. Aplikasi menggunakan koneksi HTTPS hanya untuk pemeriksaan metadata pembaruan.
 - Layanan keyboard hanya dapat diikat oleh komponen yang memiliki izin sistem `BIND_INPUT_METHOD`.
 - TypeFlow menolak menjalankan pengetikan otomatis pada kolom password teks, password web, visible password, dan password angka.
 - Tidak ada clipboard reader, analytics, akun, database, riwayat, file, atau penyimpanan permanen.
@@ -26,7 +26,7 @@ TypeFlow adalah aplikasi Android native Kotlin yang menyediakan editor teks dan 
 - Android Gradle Plugin 8.7.3
 - Kotlin 2.0.21
 - Compile/Target SDK 35
-- Minimum SDK 23
+- Minimum SDK 26
 
 ## Build lokal
 ```bash
