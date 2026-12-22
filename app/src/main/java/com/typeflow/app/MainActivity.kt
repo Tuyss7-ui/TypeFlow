@@ -355,11 +355,11 @@ class MainActivity : Activity() {
     private fun refreshEditor() {
         if (!::editor.isInitialized) return
         val state = TypeFlowState.snapshot()
-        countLabel.text = state.text.codePointCount(0, state.text.length).toString() + " karakter"
+        countLabel.text = UnicodeText.splitGraphemes(state.text).size.toString() + " karakter"
         delayLabel.text = state.delayMs.toString() + " ms"
         statusLabel.text = state.status
         progressLabel.text = state.progress.toString() + " / " + state.total + " karakter"
-        estimateLabel.text = "Perkiraan durasi: " + duration(state.text.codePointCount(0, state.text.length).toLong() * state.delayMs)
+        estimateLabel.text = "Perkiraan durasi: " + duration(UnicodeText.splitGraphemes(state.text).size.toLong() * state.delayMs)
     }
 
     private fun duration(ms: Long): String {
@@ -373,8 +373,8 @@ class MainActivity : Activity() {
 
     private fun versionName(): String = try {
         @Suppress("DEPRECATION")
-        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.6.0"
-    } catch (_: Exception) { "1.6.0" }
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.6.1"
+    } catch (_: Exception) { "1.6.1" }
 
     private fun isEnabled(): Boolean =
         Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_INPUT_METHODS).orEmpty().contains("$packageName/.TypeFlowImeService")
@@ -391,7 +391,7 @@ class MainActivity : Activity() {
         Thread {
             var conn: HttpsURLConnection? = null
             try {
-                val url = URL("https://raw.githubusercontent.com/Tuyss7-ui/TypeFlow/main/version.json")
+                val url = URL("https://raw.githubusercontent.com/Udin680/TypeFlow/main/version.json")
                 require(url.protocol == "https" && url.host == "raw.githubusercontent.com")
                 conn = url.openConnection() as HttpsURLConnection
                 conn.instanceFollowRedirects = false
@@ -409,7 +409,7 @@ class MainActivity : Activity() {
                 val msg = data.optString("message", "Pembaruan TypeFlow tersedia.").take(500)
                 val release = Uri.parse(data.optString("releaseUrl"))
                 if (release.scheme != "https" || release.host != "github.com" ||
-                    release.path?.startsWith("/Tuyss7-ui/TypeFlow/releases") != true) {
+                    release.path?.startsWith("/Udin680/TypeFlow/releases") != true) {
                     throw IllegalStateException("Alamat pembaruan tidak valid.")
                 }
                 @Suppress("DEPRECATION")
