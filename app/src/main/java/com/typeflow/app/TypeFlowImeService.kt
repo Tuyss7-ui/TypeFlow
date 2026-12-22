@@ -133,7 +133,7 @@ class TypeFlowImeService : InputMethodService() {
         if (editorInfo == null) { stopTyping("Info kolom input tidak tersedia"); return }
         targetPackageName = editorInfo.packageName
         targetFieldId = editorInfo.fieldId
-        characters = splitCodePoints(draft.text)
+        characters = UnicodeText.splitGraphemes(draft.text)
         index = 0
         delayMs = draft.delayMs.coerceIn(0, 1000)
         TypeFlowState.begin(characters.size)
@@ -169,16 +169,6 @@ class TypeFlowImeService : InputMethodService() {
         handler.removeCallbacks(ticker); TypeFlowState.stop(message); refreshStatus()
     }
 
-    private fun splitCodePoints(value: String): List<String> {
-        val result = ArrayList<String>()
-        var offset = 0
-        while (offset < value.length) {
-            val cp = value.codePointAt(offset)
-            result.add(String(Character.toChars(cp)))
-            offset += Character.charCount(cp)
-        }
-        return result
-    }
 
     private fun refreshStatus() {
         if (!::statusView.isInitialized) return
