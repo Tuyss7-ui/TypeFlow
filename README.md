@@ -37,7 +37,7 @@ gradle assembleDebug
 APK debug: `app/build/outputs/apk/debug/app-debug.apk`
 
 ## Build melalui GitHub Actions
-Workflow `.github/workflows/android.yml` menjalankan unit test dan build saat pull request ke `main`, push ke `main` atau branch `stabilization/**`, dan saat dijalankan manual. Rilis GitHub hanya dibuat dari tag versi `v*` setelah verifikasi berhasil. Artifact yang dihasilkan bernama **TypeFlow-debug-apk**.
+Workflow `.github/workflows/android.yml` menjalankan unit test dan build saat pull request ke `main`, push ke `main` atau branch `stabilization/**`, dan saat dijalankan manual. Workflow menghasilkan APK debug sebagai artifact untuk pengujian. Rilis publik ditahan sampai signing key permanen tersedia agar pembaruan tidak gagal karena tanda tangan APK berbeda. Artifact yang dihasilkan bernama **TypeFlow-debug-apk**.
 
 ## Cara menggunakan
 1. Install APK TypeFlow.
