@@ -74,21 +74,31 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(7), dp(12), dp(7))
             background = shape(white, 0, line)
         }
-        homeTab = tab("⌂", "Beranda", 0)
-        editorTab = tab("✎", "Editor", 1)
-        settingsTab = tab("⚙", "Pengaturan", 2)
-        nav.addView(homeTab, LinearLayout.LayoutParams(0, dp(54), 1f))
-        nav.addView(editorTab, LinearLayout.LayoutParams(0, dp(54), 1f))
-        nav.addView(settingsTab, LinearLayout.LayoutParams(0, dp(54), 1f))
+        homeTab = tab(R.drawable.ic_nav_home, "Beranda", 0)
+        editorTab = tab(R.drawable.ic_nav_edit, "Editor", 1)
+        settingsTab = tab(R.drawable.ic_nav_settings, "Pengaturan", 2)
+        nav.elevation = dp(8).toFloat()
+        nav.addView(homeTab, LinearLayout.LayoutParams(0, dp(58), 1f))
+        nav.addView(editorTab, LinearLayout.LayoutParams(0, dp(58), 1f))
+        nav.addView(settingsTab, LinearLayout.LayoutParams(0, dp(58), 1f))
         root.addView(nav)
         setContentView(root)
     }
 
-    private fun tab(icon: String, title: String, page: Int) = TextView(this).apply {
-        text = icon + "\n" + title
+    private fun tab(iconRes: Int, title: String, page: Int) = TextView(this).apply {
+        text = title
         textSize = 11f
         gravity = Gravity.CENTER
+        minHeight = dp(52)
+        compoundDrawablePadding = dp(4)
+        val icon = resources.getDrawable(iconRes, theme)?.mutate()
+        icon?.setTint(muted)
+        icon?.setBounds(0, 0, dp(20), dp(20))
+        setCompoundDrawables(null, icon, null, null)
         setTextColor(muted)
+        isClickable = true
+        isFocusable = true
+        contentDescription = title
         setOnClickListener { showPage(page) }
     }
 
@@ -101,9 +111,12 @@ class MainActivity : Activity() {
             else -> settingsPage()
         })
         listOf(homeTab, editorTab, settingsTab).forEachIndexed { i, tab ->
-            tab.setTextColor(if (i == page) blue else muted)
-            tab.typeface = if (i == page) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            tab.background = if (i == page) shape(pale, 13, line) else null
+            val selected = i == page
+            tab.setTextColor(if (selected) blue else muted)
+            tab.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            tab.compoundDrawables[1]?.setTint(if (selected) blue else muted)
+            tab.background = if (selected) shape(pale, 13, line) else null
+            tab.alpha = if (selected) 1f else 0.82f
         }
     }
 
@@ -337,6 +350,7 @@ class MainActivity : Activity() {
 
     private fun action(title: String, primary: Boolean, callback: () -> Unit) = TextView(this).apply {
         text = title; textSize = 14f; gravity = Gravity.CENTER
+        minHeight = dp(48)
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(if (primary) white else blue)
         setPadding(dp(16), dp(13), dp(16), dp(13))
@@ -358,6 +372,14 @@ class MainActivity : Activity() {
         countLabel.text = state.text.codePointCount(0, state.text.length).toString() + " karakter"
         delayLabel.text = state.delayMs.toString() + " ms"
         statusLabel.text = state.status
+        val locked = state.running || state.paused
+        editor.isEnabled = !locked
+        delayBar.isEnabled = !locked
+        editor.alpha = if (locked) 0.72f else 1f
+        delayBar.alpha = if (locked) 0.72f else 1f
+        statusLabel.setTextColor(if (state.running && !state.paused) blue else if (state.paused) muted else blue)
+        statusLabel.background = shape(pale, 10)
+        statusLabel.setPadding(dp(10), dp(5), dp(10), dp(5))
         progressLabel.text = state.progress.toString() + " / " + state.total + " karakter"
         estimateLabel.text = "Perkiraan durasi: " + duration(state.text.codePointCount(0, state.text.length).toLong() * state.delayMs)
     }
