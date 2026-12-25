@@ -1,7 +1,7 @@
 {
-  "latestVersionCode": 8,
-  "latestVersionName": "1.6.0",
+  "latestVersionCode": 9,
+  "latestVersionName": "1.7.0",
   "minVersionCode": 5,
-  "releaseUrl": "https://github.com/Tuyss7-ui/TypeFlow/releases/latest",
-  "message": "TypeFlow 1.6.0 memperbaiki penanganan koneksi input, memeriksa perubahan kolom tujuan, dan menghentikan proses dengan status yang jelas saat input gagal."
+  "releaseUrl": "https://github.com/Udin680/TypeFlow/releases/latest",
+  "message": "TypeFlow 1.7.0 berfokus pada kestabilan, verifikasi otomatis, dan pemeriksaan pembaruan dari repositori resmi."
 }
