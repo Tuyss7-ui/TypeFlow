@@ -26,7 +26,7 @@ TypeFlow adalah aplikasi Android native Kotlin yang menyediakan editor teks dan 
 - Android Gradle Plugin 8.7.3
 - Kotlin 2.0.21
 - Compile/Target SDK 35
-- Minimum SDK 23
+- Minimum SDK 26
 
 ## Build lokal
 ```bash
@@ -37,7 +37,7 @@ gradle assembleDebug
 APK debug: `app/build/outputs/apk/debug/app-debug.apk`
 
 ## Build melalui GitHub Actions
-Workflow `.github/workflows/android.yml` berjalan saat push ke branch `main` atau secara manual melalui tab Actions. Artifact yang dihasilkan bernama **TypeFlow-debug-apk**.
+Workflow `.github/workflows/android.yml` menjalankan unit test dan build saat pull request ke `main`, push ke `main` atau branch `stabilization/**`, dan saat dijalankan manual. Rilis GitHub hanya dibuat dari tag versi `v*` setelah verifikasi berhasil. Artifact yang dihasilkan bernama **TypeFlow-debug-apk**.
 
 ## Cara menggunakan
 1. Install APK TypeFlow.
