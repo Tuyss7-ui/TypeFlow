@@ -91,7 +91,7 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER
         minHeight = dp(52)
         compoundDrawablePadding = dp(4)
-        val icon = getDrawable(iconRes, theme)?.mutate()
+        val icon = resources.getDrawable(iconRes, theme)?.mutate()
         icon?.setTint(muted)
         icon?.setBounds(0, 0, dp(20), dp(20))
         setCompoundDrawables(null, icon, null, null)
