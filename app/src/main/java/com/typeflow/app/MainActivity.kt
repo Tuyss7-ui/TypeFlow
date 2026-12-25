@@ -380,6 +380,9 @@ class MainActivity : Activity() {
     private fun refreshEditor() {
         if (!::editor.isInitialized) return
         val state = TypeFlowState.snapshot()
+        val editingLocked = state.running || state.paused
+        editor.isEnabled = !editingLocked
+        delayBar.isEnabled = !editingLocked
         countLabel.text = state.text.codePointCount(0, state.text.length).toString() + " karakter"
         delayLabel.text = state.delayMs.toString() + " ms"
         statusLabel.text = state.status
@@ -485,7 +488,10 @@ class MainActivity : Activity() {
     override fun onPause() {
         if (::draftStore.isInitialized && draftStore.isEnabled()) {
             val state = TypeFlowState.snapshot()
-            draftStore.save(state.text, state.delayMs, synchronous = true)
+            // Do not overwrite the persisted draft with a stale snapshot while input is active.
+            if (!state.running && !state.paused) {
+                draftStore.save(state.text, state.delayMs, synchronous = true)
+            }
         }
         super.onPause()
     }
