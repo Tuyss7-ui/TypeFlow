@@ -20,6 +20,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONObject
@@ -47,6 +48,7 @@ class MainActivity : Activity() {
     private lateinit var estimateLabel: TextView
     private lateinit var statusLabel: TextView
     private lateinit var progressLabel: TextView
+    private lateinit var draftStore: DraftStore
     private var fontSize = 16
     private var pageNow = 0
     private var suppressWatcher = false
@@ -59,6 +61,8 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         fontSize = getSharedPreferences("typeflow_preferences", Context.MODE_PRIVATE).getInt("editor_font_size", 16).coerceIn(14, 20)
+        draftStore = DraftStore(this)
+        draftStore.restore()?.let { TypeFlowState.setDraft(it.text, it.delayMs) }
         buildShell()
         showPage(0)
         checkForUpdates(false)
@@ -173,7 +177,23 @@ class MainActivity : Activity() {
         val (wrap, body) = page()
         body.addView(header("EDITOR TEKS"))
         body.addView(label("Siapkan teks", 23f, ink, true), lp(20))
-        body.addView(label("Draft hanya disimpan sementara di memori aplikasi.", 13f, muted), lp(3))
+        body.addView(label("Draft lokal opsional. Secara default teks hanya berada di memori aplikasi.", 13f, muted), lp(3))
+
+        val draftCard = card()
+        val draftSwitch = Switch(this).apply {
+            text = "Simpan draft lokal di perangkat"
+            textSize = 14f
+            setTextColor(ink)
+            isChecked = draftStore.isEnabled()
+        }
+        draftCard.addView(draftSwitch)
+        draftCard.addView(label("Jika aktif, teks disimpan di penyimpanan privat aplikasi agar bisa dipulihkan setelah aplikasi ditutup sistem. Matikan untuk menghapus salinan draft lokal.", 11f, muted), lp(6))
+        draftSwitch.setOnCheckedChangeListener { _, enabled ->
+            val current = TypeFlowState.snapshot()
+            draftStore.setEnabled(enabled, current.text, current.delayMs)
+            Toast.makeText(this, if (enabled) "Penyimpanan draft lokal aktif" else "Penyimpanan draft lokal dimatikan dan salinan dihapus", Toast.LENGTH_SHORT).show()
+        }
+        body.addView(draftCard, lp(12))
 
         val input = card()
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -191,6 +211,7 @@ class MainActivity : Activity() {
         input.addView(editor, lp(12))
         input.addView(action("Bersihkan teks", false) {
             TypeFlowState.clear()
+            draftStore.clear()
             suppressWatcher = true
             editor.setText("")
             delayBar.progress = 50
@@ -245,7 +266,18 @@ class MainActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 if (!suppressWatcher) {
-                    TypeFlowState.setDraft(s?.toString().orEmpty(), delayBar.progress)
+                    val state = TypeFlowState.snapshot()
+                    if (state.running || state.paused) {
+                        suppressWatcher = true
+                        editor.setText(state.text)
+                        editor.setSelection(editor.text.length)
+                        suppressWatcher = false
+                        refreshEditor()
+                        return
+                    }
+                    val value = s?.toString().orEmpty()
+                    TypeFlowState.setDraft(value, delayBar.progress)
+                    draftStore.save(value, delayBar.progress)
                     refreshEditor()
                 }
             }
@@ -254,7 +286,17 @@ class MainActivity : Activity() {
         delayBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
                 if (!suppressWatcher) {
-                    TypeFlowState.setDraft(editor.text?.toString().orEmpty(), value)
+                    val state = TypeFlowState.snapshot()
+                    if (state.running || state.paused) {
+                        suppressWatcher = true
+                        delayBar.progress = state.delayMs
+                        suppressWatcher = false
+                        refreshEditor()
+                        return
+                    }
+                    val text = editor.text?.toString().orEmpty()
+                    TypeFlowState.setDraft(text, value)
+                    draftStore.save(text, value)
                     refreshEditor()
                 }
             }
@@ -302,7 +344,7 @@ class MainActivity : Activity() {
 
         val privacy = card()
         privacy.addView(label("Privasi & keamanan", 15f, ink, true))
-        privacy.addView(label("Draft diproses di memori aplikasi. Layanan keyboard menghentikan proses ketika keyboard ditutup, kolom kehilangan fokus, atau input ditolak. Kolom password dan input sensitif diblokir.", 13f, muted), lp(8))
+        privacy.addView(label("Penyimpanan draft lokal bersifat opsional dan nonaktif secara default. Jika diaktifkan, teks disimpan di penyimpanan privat aplikasi. Jangan gunakan untuk password atau informasi rahasia. Kolom password dan input sensitif tetap diblokir.", 13f, muted), lp(8))
         privacy.addView(action("Baca informasi privasi", false) { privacyDialog() }, lp(12))
         body.addView(privacy, lp(14))
 
@@ -355,6 +397,9 @@ class MainActivity : Activity() {
     private fun refreshEditor() {
         if (!::editor.isInitialized) return
         val state = TypeFlowState.snapshot()
+        val editingLocked = state.running || state.paused
+        editor.isEnabled = !editingLocked
+        delayBar.isEnabled = !editingLocked
         countLabel.text = state.text.codePointCount(0, state.text.length).toString() + " karakter"
         delayLabel.text = state.delayMs.toString() + " ms"
         statusLabel.text = state.status
@@ -453,8 +498,19 @@ class MainActivity : Activity() {
 
     private fun privacyDialog() {
         AlertDialog.Builder(this).setTitle("Privasi & keamanan")
-            .setMessage("Draft teks berada di memori proses dan tidak disimpan ke akun, database, atau riwayat. Jangan masukkan password atau informasi rahasia. Kolom password dan input sensitif diblokir. Pemeriksaan pembaruan hanya mengambil metadata versi dari endpoint HTTPS resmi TypeFlow.")
+            .setMessage("Draft lokal nonaktif secara default. Jika diaktifkan, teks disimpan di penyimpanan privat aplikasi pada perangkat ini dan dapat dihapus dengan mematikan opsi atau menekan Bersihkan teks. Jangan simpan password atau informasi rahasia. Kolom password dan input sensitif diblokir. Pemeriksaan pembaruan hanya mengambil metadata versi dari endpoint HTTPS resmi TypeFlow.")
             .setPositiveButton("Mengerti", null).show()
+    }
+
+    override fun onPause() {
+        if (::draftStore.isInitialized && draftStore.isEnabled()) {
+            val state = TypeFlowState.snapshot()
+            // Do not overwrite the persisted draft with a stale snapshot while input is active.
+            if (!state.running && !state.paused) {
+                draftStore.save(state.text, state.delayMs, synchronous = true)
+            }
+        }
+        super.onPause()
     }
 
     override fun onResume() {

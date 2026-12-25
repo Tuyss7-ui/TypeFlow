@@ -25,7 +25,7 @@ object TypeFlowState {
 
     @Synchronized
     fun setDraft(value: String, delay: Int) {
-        if (running) return
+        if (running || paused) return
         text = value
         delayMs = delay.coerceIn(0, 1000)
         progress = 0

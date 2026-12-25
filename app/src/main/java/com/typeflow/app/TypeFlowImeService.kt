@@ -30,6 +30,15 @@ class TypeFlowImeService : InputMethodService() {
     private lateinit var progressView: TextView
     private lateinit var progressBar: ProgressBar
 
+    override fun onCreate() {
+        super.onCreate()
+        if (TypeFlowState.snapshot().text.isEmpty()) {
+            DraftStore(this).restore()?.let {
+                TypeFlowState.setDraft(it.text, it.delayMs)
+            }
+        }
+    }
+
     private val ticker = object : Runnable {
         override fun run() {
             val state = TypeFlowState.snapshot()
