@@ -373,7 +373,7 @@ class MainActivity : Activity() {
 
     private fun versionName(): String = try {
         @Suppress("DEPRECATION")
-        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.6.0"
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "1.7.0"
     } catch (_: Exception) { "1.6.0" }
 
     private fun isEnabled(): Boolean =
@@ -391,7 +391,7 @@ class MainActivity : Activity() {
         Thread {
             var conn: HttpsURLConnection? = null
             try {
-                val url = URL("https://raw.githubusercontent.com/Tuyss7-ui/TypeFlow/main/version.json")
+                val url = URL("https://raw.githubusercontent.com/Udin680/TypeFlow/main/version.json")
                 require(url.protocol == "https" && url.host == "raw.githubusercontent.com")
                 conn = url.openConnection() as HttpsURLConnection
                 conn.instanceFollowRedirects = false
@@ -409,7 +409,7 @@ class MainActivity : Activity() {
                 val msg = data.optString("message", "Pembaruan TypeFlow tersedia.").take(500)
                 val release = Uri.parse(data.optString("releaseUrl"))
                 if (release.scheme != "https" || release.host != "github.com" ||
-                    release.path?.startsWith("/Tuyss7-ui/TypeFlow/releases") != true) {
+                    release.path?.startsWith("/Udin680/TypeFlow/releases") != true) {
                     throw IllegalStateException("Alamat pembaruan tidak valid.")
                 }
                 @Suppress("DEPRECATION")
