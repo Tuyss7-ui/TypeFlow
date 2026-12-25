@@ -266,6 +266,15 @@ class MainActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 if (!suppressWatcher) {
+                    val state = TypeFlowState.snapshot()
+                    if (state.running || state.paused) {
+                        suppressWatcher = true
+                        editor.setText(state.text)
+                        editor.setSelection(editor.text.length)
+                        suppressWatcher = false
+                        refreshEditor()
+                        return
+                    }
                     val value = s?.toString().orEmpty()
                     TypeFlowState.setDraft(value, delayBar.progress)
                     draftStore.save(value, delayBar.progress)
@@ -277,6 +286,14 @@ class MainActivity : Activity() {
         delayBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
                 if (!suppressWatcher) {
+                    val state = TypeFlowState.snapshot()
+                    if (state.running || state.paused) {
+                        suppressWatcher = true
+                        delayBar.progress = state.delayMs
+                        suppressWatcher = false
+                        refreshEditor()
+                        return
+                    }
                     val text = editor.text?.toString().orEmpty()
                     TypeFlowState.setDraft(text, value)
                     draftStore.save(text, value)
